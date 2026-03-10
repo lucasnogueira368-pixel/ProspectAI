@@ -10,13 +10,11 @@ import {
   Phone,
   Globe,
   Star,
-  Clock,
   AlertCircle,
   CheckCircle2,
   ExternalLink,
 } from "lucide-react";
 import Markdown from "react-markdown";
-import { GoogleGenAI } from "@google/genai";
 
 interface LeadDetailProps {
   lead: Lead;
@@ -34,53 +32,24 @@ export function LeadDetail({ lead, searchParams, onBack }: LeadDetailProps) {
     const fetchReport = async () => {
       try {
         setIsLoading(true);
-        const ai = new GoogleGenAI({ apiKey: process.env.NEXT_PUBLIC_GEMINI_API_KEY });
-        
-        const reportPrompt = `
-          Você é um consultor de vendas B2B especialista em IA.
-          O usuário está tentando vender o seguinte serviço: "${searchParams.service}".
-          
-          Aqui estão os dados do lead (empresa):
-          Nome: ${lead.name}
-          Endereço: ${lead.address}
-          Avaliação: ${lead.rating} (${lead.userRatingCount} avaliações)
-          Website: ${lead.websiteUri ? 'Sim' : 'Não'}
-          Telefone: ${lead.nationalPhoneNumber ? 'Sim' : 'Não'}
-          Tipos: ${lead.types?.join(', ')}
-          
-          Avaliações recentes:
-          ${lead.reviews?.map((r: any) => `- ${r.rating} estrelas: "${r.text?.text}"`).join('\n') || 'Nenhuma avaliação detalhada disponível.'}
-          
-          Gere um relatório de oportunidade de vendas completo em formato Markdown (pt-BR).
-          O relatório DEVE conter as seguintes seções (use headers h2 ##):
-          
-          ## Diagnóstico Digital
-          (Analise o que está faltando ou fraco na presença online deles com base nos dados acima)
-          
-          ## Análise de Avaliações
-          (Resumo do sentimento das avaliações e reclamações comuns, se houver)
-          
-          ## Por que esta empresa precisa de IA
-          (Conecte as dores específicas deles com o serviço de IA oferecido pelo usuário)
-          
-          ## Abordagem de Vendas Sugerida
-          (Como o usuário deve abordar este lead, o que dizer na primeira mensagem/ligação)
-          
-          ## Impacto Estimado
-          (O que a IA poderia melhorar para eles em termos de negócios/faturamento/tempo)
-        `;
 
-        const reportResponse = await ai.models.generateContent({
-          model: "gemini-3.1-pro-preview",
-          contents: reportPrompt,
+        const res = await fetch("/api/report", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lead, service: searchParams.service }),
         });
 
-        setReport(reportResponse.text || "Relatório não gerado.");
-      } catch (err: any) {
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || "Erro ao gerar relatório");
+        }
+
+        setReport(data.report || "Relatório não gerado.");
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : "Ocorreu um erro ao gerar o relatório de IA. Tente novamente.";
         console.error("Report error:", err);
-        setError(
-          err.message || "Ocorreu um erro ao gerar o relatório de IA. Tente novamente.",
-        );
+        setError(message);
       } finally {
         setIsLoading(false);
       }
@@ -103,7 +72,7 @@ export function LeadDetail({ lead, searchParams, onBack }: LeadDetailProps) {
         <Button
           variant="ghost"
           onClick={onBack}
-          className="text-slate-500 -ml-4"
+          className="text-slate-600 -ml-4"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Voltar à Lista
@@ -114,6 +83,7 @@ export function LeadDetail({ lead, searchParams, onBack }: LeadDetailProps) {
             onClick={copyToClipboard}
             disabled={!report || isLoading}
             className="bg-white"
+            aria-label={copied ? "Relatório copiado" : "Copiar relatório para área de transferência"}
           >
             {copied ? (
               <CheckCircle2 className="w-4 h-4 mr-2 text-emerald-500" />
@@ -132,28 +102,28 @@ export function LeadDetail({ lead, searchParams, onBack }: LeadDetailProps) {
             <h1 className="text-2xl font-bold text-slate-900 mb-2">
               {lead.name}
             </h1>
-            <div className="flex items-center gap-2 text-sm text-slate-500 mb-6">
+            <div className="flex items-center gap-2 text-sm text-slate-600 mb-6">
               <span className="capitalize">
                 {lead.primaryType?.replace(/_/g, " ")}
               </span>
-              <span>•</span>
+              <span aria-hidden="true">•</span>
               <div className="flex items-center">
-                <Star className="w-4 h-4 text-amber-400 fill-amber-400 mr-1" />
+                <Star className="w-4 h-4 text-amber-500 fill-amber-500 mr-1" aria-hidden="true" />
                 <span className="font-medium text-slate-700">
                   {lead.rating || "N/A"}
                 </span>
-                <span className="ml-1">({lead.userRatingCount || 0})</span>
+                <span className="ml-1">({lead.userRatingCount || 0} avaliações)</span>
               </div>
             </div>
 
             <div className="space-y-4">
               <div className="flex items-start gap-3">
-                <MapPin className="w-5 h-5 text-slate-400 shrink-0 mt-0.5" />
+                <MapPin className="w-5 h-5 text-slate-500 shrink-0 mt-0.5" aria-hidden="true" />
                 <span className="text-sm text-slate-700">{lead.address}</span>
               </div>
 
               <div className="flex items-center gap-3">
-                <Phone className="w-5 h-5 text-slate-400 shrink-0" />
+                <Phone className="w-5 h-5 text-slate-500 shrink-0" aria-hidden="true" />
                 {lead.nationalPhoneNumber ? (
                   <a
                     href={`tel:${lead.nationalPhoneNumber}`}
@@ -162,14 +132,14 @@ export function LeadDetail({ lead, searchParams, onBack }: LeadDetailProps) {
                     {lead.nationalPhoneNumber}
                   </a>
                 ) : (
-                  <span className="text-sm text-slate-400 italic">
+                  <span className="text-sm text-slate-500 italic">
                     Não informado
                   </span>
                 )}
               </div>
 
               <div className="flex items-center gap-3">
-                <Globe className="w-5 h-5 text-slate-400 shrink-0" />
+                <Globe className="w-5 h-5 text-slate-500 shrink-0" aria-hidden="true" />
                 {lead.websiteUri ? (
                   <a
                     href={lead.websiteUri}
@@ -180,7 +150,7 @@ export function LeadDetail({ lead, searchParams, onBack }: LeadDetailProps) {
                     {lead.websiteUri}
                   </a>
                 ) : (
-                  <span className="text-sm text-slate-400 italic">
+                  <span className="text-sm text-slate-500 italic">
                     Sem website
                   </span>
                 )}
@@ -203,14 +173,14 @@ export function LeadDetail({ lead, searchParams, onBack }: LeadDetailProps) {
           </div>
 
           <div className="bg-slate-900 rounded-xl border border-slate-800 p-6 text-white shadow-sm">
-            <h3 className="text-sm font-medium text-slate-400 uppercase tracking-wider mb-4">
+            <h3 className="text-sm font-medium text-slate-300 uppercase tracking-wider mb-4">
               Digital Pain Score
             </h3>
             <div className="flex items-end gap-3 mb-2">
               <span className="text-5xl font-bold tracking-tighter">
                 {lead.digitalPainScore}
               </span>
-              <span className="text-slate-400 mb-1">/ 100</span>
+              <span className="text-slate-300 mb-1">/ 100</span>
             </div>
             <p className="text-sm text-slate-300">
               {lead.digitalPainScore > 60
@@ -225,9 +195,19 @@ export function LeadDetail({ lead, searchParams, onBack }: LeadDetailProps) {
         {/* Right Column: AI Report */}
         <div className="lg:col-span-2">
           <div className="bg-white rounded-xl border border-slate-200 p-8 shadow-sm min-h-[600px]">
+            <div aria-live="polite" className="sr-only">
+              {isLoading && "Gerando relatório de IA, por favor aguarde..."}
+              {!isLoading && report && "Relatório gerado com sucesso."}
+              {!isLoading && error && `Erro ao gerar relatório: ${error}`}
+            </div>
+
             {isLoading ? (
-              <div className="flex flex-col items-center justify-center h-full space-y-4 text-slate-500 py-20">
-                <div className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
+              <div className="flex flex-col items-center justify-center h-full space-y-4 text-slate-600 py-20">
+                <div
+                  className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"
+                  role="status"
+                  aria-label="Carregando relatório"
+                />
                 <p className="font-medium animate-pulse">
                   A IA está analisando o lead e gerando o relatório
                   estratégico...

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Lead } from "@/types";
 import { Button } from "./ui/button";
 import {
@@ -11,6 +11,7 @@ import {
   Building2,
   ExternalLink,
   Phone,
+  SearchX,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -47,11 +48,28 @@ export function ResultsList({
     return "bg-rose-100 text-rose-800 border-rose-200";
   };
 
-  const getScoreLabel = (score: number) => {
-    if (score <= 30) return "Baixa Oportunidade";
-    if (score <= 60) return "Média Oportunidade";
-    return "Alta Oportunidade";
-  };
+  // Empty state (F8)
+  if (results.length === 0) {
+    return (
+      <div className="space-y-6">
+        <Button
+          variant="ghost"
+          onClick={onBack}
+          className="mb-2 -ml-4 text-slate-600"
+        >
+          &larr; Nova Busca
+        </Button>
+        <div className="flex flex-col items-center justify-center py-20 space-y-4 text-slate-500">
+          <SearchX className="w-12 h-12 text-slate-300" />
+          <h2 className="text-xl font-bold text-slate-900">Nenhum lead encontrado</h2>
+          <p className="text-slate-600 text-center max-w-md">
+            Tente ajustar o ICP, a localização ou o serviço para encontrar mais resultados.
+          </p>
+          <Button onClick={onBack}>Fazer Nova Busca</Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -60,7 +78,7 @@ export function ResultsList({
           <Button
             variant="ghost"
             onClick={onBack}
-            className="mb-2 -ml-4 text-slate-500"
+            className="mb-2 -ml-4 text-slate-600"
           >
             &larr; Nova Busca
           </Button>
@@ -69,16 +87,21 @@ export function ResultsList({
           </h2>
         </div>
 
-        <div className="flex items-center bg-white border border-slate-200 rounded-lg p-1">
+        <div
+          className="flex items-center bg-white border border-slate-200 rounded-lg p-1"
+          role="group"
+          aria-label="Modo de visualização"
+        >
           <button
             onClick={() => toggleViewMode("card")}
             className={cn(
               "p-2 rounded-md transition-colors",
               viewMode === "card"
                 ? "bg-slate-100 text-slate-900"
-                : "text-slate-500 hover:text-slate-900",
+                : "text-slate-600 hover:text-slate-900",
             )}
-            title="Visualização em Cards"
+            aria-label="Visualização em cards"
+            aria-pressed={viewMode === "card"}
           >
             <LayoutGrid className="w-4 h-4" />
           </button>
@@ -88,9 +111,10 @@ export function ResultsList({
               "p-2 rounded-md transition-colors",
               viewMode === "table"
                 ? "bg-slate-100 text-slate-900"
-                : "text-slate-500 hover:text-slate-900",
+                : "text-slate-600 hover:text-slate-900",
             )}
-            title="Visualização em Tabela"
+            aria-label="Visualização em tabela"
+            aria-pressed={viewMode === "table"}
           >
             <List className="w-4 h-4" />
           </button>
@@ -121,19 +145,19 @@ export function ResultsList({
 
                 <div className="space-y-2 mb-4 text-sm text-slate-600">
                   <div className="flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-slate-400 shrink-0" />
+                    <Building2 className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
                     <span className="truncate">
                       {lead.primaryType?.replace(/_/g, " ") || "Negócio Local"}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
+                    <MapPin className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
                     <span className="truncate">
                       {lead.city}, {lead.state}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Star className="w-4 h-4 text-amber-400 shrink-0 fill-amber-400" />
+                    <Star className="w-4 h-4 text-amber-500 shrink-0 fill-amber-500" aria-hidden="true" />
                     <span>
                       {lead.rating || "N/A"} ({lead.userRatingCount || 0}{" "}
                       avaliações)
@@ -159,14 +183,14 @@ export function ResultsList({
       ) : (
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden overflow-x-auto">
           <table className="w-full text-sm text-left">
-            <thead className="text-xs text-slate-500 uppercase bg-slate-50 border-b border-slate-200">
+            <thead className="text-xs text-slate-600 uppercase bg-slate-50 border-b border-slate-200">
               <tr>
-                <th className="px-6 py-4 font-medium">Nome</th>
-                <th className="px-6 py-4 font-medium">Local</th>
-                <th className="px-6 py-4 font-medium">Avaliação</th>
-                <th className="px-6 py-4 font-medium">Pain Score</th>
-                <th className="px-6 py-4 font-medium">Contato</th>
-                <th className="px-6 py-4 font-medium text-right">Ação</th>
+                <th scope="col" className="px-6 py-4 font-medium">Nome</th>
+                <th scope="col" className="px-6 py-4 font-medium">Local</th>
+                <th scope="col" className="px-6 py-4 font-medium">Avaliação</th>
+                <th scope="col" className="px-6 py-4 font-medium">Pain Score</th>
+                <th scope="col" className="px-6 py-4 font-medium">Contato</th>
+                <th scope="col" className="px-6 py-4 font-medium text-right">Ação</th>
               </tr>
             </thead>
             <tbody>
@@ -180,7 +204,7 @@ export function ResultsList({
                     title={lead.name}
                   >
                     {lead.name}
-                    <div className="text-xs text-slate-500 font-normal mt-1">
+                    <div className="text-xs text-slate-600 font-normal mt-1">
                       {lead.primaryType?.replace(/_/g, " ")}
                     </div>
                   </td>
@@ -189,9 +213,9 @@ export function ResultsList({
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-1">
-                      <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                      <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" aria-hidden="true" />
                       <span className="font-medium">{lead.rating || "-"}</span>
-                      <span className="text-slate-400 text-xs">
+                      <span className="text-slate-600 text-xs">
                         ({lead.userRatingCount || 0})
                       </span>
                     </div>
@@ -211,26 +235,30 @@ export function ResultsList({
                       {lead.nationalPhoneNumber ? (
                         <a
                           href={`tel:${lead.nationalPhoneNumber}`}
-                          className="text-slate-400 hover:text-blue-600"
-                          title={lead.nationalPhoneNumber}
+                          className="inline-flex items-center justify-center w-10 h-10 rounded-md text-slate-600 hover:text-blue-600 hover:bg-slate-100"
+                          aria-label={`Ligar para ${lead.name}: ${lead.nationalPhoneNumber}`}
                         >
                           <Phone className="w-4 h-4" />
                         </a>
                       ) : (
-                        <Phone className="w-4 h-4 text-slate-200" />
+                        <span className="inline-flex items-center justify-center w-10 h-10">
+                          <Phone className="w-4 h-4 text-slate-200" />
+                        </span>
                       )}
                       {lead.websiteUri ? (
                         <a
                           href={lead.websiteUri}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-slate-400 hover:text-blue-600"
-                          title="Website"
+                          className="inline-flex items-center justify-center w-10 h-10 rounded-md text-slate-600 hover:text-blue-600 hover:bg-slate-100"
+                          aria-label={`Abrir website de ${lead.name}`}
                         >
                           <ExternalLink className="w-4 h-4" />
                         </a>
                       ) : (
-                        <ExternalLink className="w-4 h-4 text-slate-200" />
+                        <span className="inline-flex items-center justify-center w-10 h-10">
+                          <ExternalLink className="w-4 h-4 text-slate-200" />
+                        </span>
                       )}
                     </div>
                   </td>
